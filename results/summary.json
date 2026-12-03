@@ -1,0 +1,356 @@
+{
+  "release": "prediction_sb8_prod_20261119",
+  "counts": {
+    "reports": 5236,
+    "assets": 480,
+    "researcher": 4778,
+    "thinker": 458,
+    "traceable": 4748,
+    "queries": 47426,
+    "pair_assets": 458,
+    "pair_queries": 6731,
+    "pair_assets_by_class": {
+      "commodity": 5,
+      "crypto": 19,
+      "equity": 415,
+      "forex": 14,
+      "fund": 5
+    },
+    "researchers_per_asset": {
+      "9": 22,
+      "10": 458
+    }
+  },
+  "ratings": {
+    "order": [
+      "sell_all",
+      "partially_sell",
+      "neutral",
+      "buy",
+      "strong_buy"
+    ],
+    "matrix": [
+      [
+        0,
+        4,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        25,
+        42,
+        2,
+        0
+      ],
+      [
+        0,
+        2,
+        238,
+        64,
+        0
+      ],
+      [
+        0,
+        0,
+        21,
+        60,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    ],
+    "same": 323,
+    "observed": 0.7052401746724891,
+    "expected": 0.5017282908433814,
+    "excess": 0.20351188382910768,
+    "excess_bootstrap_interval": [
+      0.15824519537914603,
+      0.24362533134804704
+    ],
+    "any_nonneutral": 220,
+    "nonneutral_matches": 85,
+    "marginals": {
+      "gpt": [
+        4,
+        69,
+        304,
+        81,
+        0
+      ],
+      "claude": [
+        0,
+        31,
+        301,
+        126,
+        0
+      ]
+    },
+    "kappa": 0.41622999575131,
+    "kappa_bootstrap_interval": [
+      0.3378743216361793,
+      0.49243313603977296
+    ],
+    "kappa_within_class": 0.4084355585300531,
+    "kappa_linear_weighted": 0.47418965575034333,
+    "constant_neutral_match": {
+      "gpt": 0.6637554585152838,
+      "claude": 0.6572052401746725
+    },
+    "equity": {
+      "n": 415,
+      "observed": 0.6819277108433734,
+      "expected": 0.4804470895630716
+    },
+    "disagreements": {
+      "total": 135,
+      "claude_more_bullish": 112,
+      "gpt_more_bullish": 23,
+      "claude_more_bullish_share": 0.8296296296296296,
+      "sign_test_p": 3.0288303997432355e-15,
+      "one_neutral_one_directional": 129,
+      "opposite_directions": 2,
+      "adjacent_labels": 133
+    },
+    "both_directional": {
+      "pairs": 91,
+      "same_rating": 85
+    }
+  },
+  "overlap": {
+    "same_median": 0.08333333333333333,
+    "different_median": 0.1,
+    "difference_bootstrap_interval": [
+      -0.027777777777777776,
+      0.0
+    ],
+    "same_mean": 0.10247320242467804,
+    "different_mean": 0.11720640483368382,
+    "mean": 0.10681595859327145,
+    "mean_difference_bootstrap_interval": [
+      -0.02864530401758289,
+      -0.0008541758012600251
+    ],
+    "median": 0.09090909090909091,
+    "within_class_permuted_mean": 0.03747976352829757,
+    "median_smaller_list_coverage": 0.3333333333333333,
+    "median_gpt_domains": 4.0,
+    "median_claude_domains": 11.0,
+    "median_union_domains": 13.0,
+    "shared_domain_count_distribution": {
+      "0": 53,
+      "1": 227,
+      "2": 155,
+      "3": 22,
+      "4": 1
+    },
+    "agreement_no_shared_domain": {
+      "pairs": 53,
+      "same": 43,
+      "rate": 0.8113207547169812
+    },
+    "agreement_some_shared_domain": {
+      "pairs": 405,
+      "same": 280,
+      "rate": 0.691358024691358
+    },
+    "agreement_split_bootstrap_interval": [
+      0.0033810505741966347,
+      0.23155258861659314
+    ],
+    "equity_agreement_no_shared_domain": 0.7297297297297297,
+    "equity_agreement_some_shared_domain": 0.6772486772486772,
+    "pairs_with_shared_query": 0,
+    "matched_queries": {
+      "GPT-6.1 Sol": {
+        "total": 4441,
+        "median": 9.5,
+        "mean": 9.696506550218341,
+        "min": 2,
+        "max": 22
+      },
+      "Claude Opus 5.5": {
+        "total": 2290,
+        "median": 5.0,
+        "mean": 5,
+        "min": 5,
+        "max": 5
+      }
+    },
+    "pairs_recovered_by_sec_identifier_rule": {
+      "pairs": 114,
+      "by_class": {
+        "crypto": 1,
+        "equity": 113
+      }
+    },
+    "cited_source_rows": {
+      "GPT-6.1 Sol": 4196,
+      "Claude Opus 5.5": 6524
+    },
+    "consulted_source_rows": {
+      "GPT-6.1 Sol": 4196,
+      "Claude Opus 5.5": 8319
+    }
+  },
+  "panel": {
+    "by_model": {
+      "Gemini 4 Hydrogen": {
+        "reports": 3783,
+        "researcher_reports": 3325,
+        "traceable_reports": 3295,
+        "median_queries": 10,
+        "mean_queries": 10.476479514415782,
+        "median_cited_domains": 18,
+        "mean_cited_domains": 18.18755690440061,
+        "mean_sole_domains": 5.586342943854325,
+        "sole_share_of_cited": 0.3071519156320918
+      },
+      "GPT-6.1 Sol": {
+        "reports": 973,
+        "researcher_reports": 973,
+        "traceable_reports": 973,
+        "median_queries": 10,
+        "mean_queries": 10.797533401849948,
+        "median_cited_domains": 4,
+        "mean_cited_domains": 4.350462487153135,
+        "mean_sole_domains": 1.0051387461459405,
+        "sole_share_of_cited": 0.2310418143160879
+      },
+      "Claude Opus 5.5": {
+        "reports": 480,
+        "researcher_reports": 480,
+        "traceable_reports": 480,
+        "median_queries": 5.0,
+        "mean_queries": 5,
+        "median_cited_domains": 11.0,
+        "mean_cited_domains": 10.925,
+        "mean_sole_domains": 5.420833333333333,
+        "sole_share_of_cited": 0.496186117467582
+      }
+    },
+    "overlap_by_model_pair": {
+      "GPT-GPT": {
+        "assets": 251,
+        "pairs": 645,
+        "mean_jaccard": 0.505597659681325,
+        "mean_shared_domains": 2.632270916334661,
+        "mean_share_of_shorter_list": 0.7692559919053943,
+        "share_pairs_no_shared_domain": 0,
+        "different_asset_jaccard": 0.08292175576851436
+      },
+      "Gemini-Gemini": {
+        "assets": 458,
+        "pairs": 9880,
+        "mean_jaccard": 0.21106271057229878,
+        "mean_shared_domains": 6.156607402786442,
+        "mean_share_of_shorter_list": 0.3890025963121904,
+        "share_pairs_no_shared_domain": 0.0011072988147223955,
+        "different_asset_jaccard": 0.06274975593419463
+      },
+      "Claude-Gemini": {
+        "assets": 458,
+        "pairs": 3208,
+        "mean_jaccard": 0.10983379378880305,
+        "mean_shared_domains": 2.761618839675608,
+        "mean_share_of_shorter_list": 0.2655444492729248,
+        "share_pairs_no_shared_domain": 0.036153566229985445,
+        "different_asset_jaccard": 0.04600846534495556
+      },
+      "Claude-GPT same framework": {
+        "assets": 458,
+        "pairs": 458,
+        "mean_jaccard": 0.10681595859327145,
+        "mean_shared_domains": 1.3253275109170306,
+        "mean_share_of_shorter_list": 0.3800470393265153,
+        "share_pairs_no_shared_domain": 0.11572052401746726,
+        "different_asset_jaccard": 0.03694148193285609
+      },
+      "Claude-GPT different framework": {
+        "assets": 251,
+        "pairs": 426,
+        "mean_jaccard": 0.10484336454912356,
+        "mean_shared_domains": 1.3067729083665338,
+        "mean_share_of_shorter_list": 0.3567650034781509,
+        "share_pairs_no_shared_domain": 0.11885790172642763,
+        "different_asset_jaccard": 0.03871640415676226
+      },
+      "GPT-Gemini": {
+        "assets": 458,
+        "pairs": 5723,
+        "mean_jaccard": 0.07905534458272616,
+        "mean_shared_domains": 1.5461985339987523,
+        "mean_share_of_shorter_list": 0.4340281597950812,
+        "share_pairs_no_shared_domain": 0.05740018714909544,
+        "different_asset_jaccard": 0.015074514398827493
+      }
+    },
+    "same_model_vs_matched_pair": {
+      "assets": 251,
+      "same_model_higher": 249,
+      "same_model_mean": 0.505597659681325,
+      "matched_cross_model_mean": 0.10872820532987913
+    },
+    "coverage_of_report_domains": {
+      "Claude | GPT | different framework": 0.12947612001396863,
+      "Claude | GPT | same framework": 0.12990109381870235,
+      "Claude | Gemini | different framework": 0.2636176078167599,
+      "GPT | Claude | different framework": 0.3566543350407892,
+      "GPT | Claude | same framework": 0.3798650888170539,
+      "GPT | GPT | different framework": 0.6718833037259332,
+      "GPT | Gemini | different framework": 0.4340137192784573,
+      "Gemini | Claude | different framework": 0.15834357924028,
+      "Gemini | GPT | different framework": 0.08953878901240708,
+      "Gemini | Gemini | different framework": 0.34875404236661145
+    },
+    "domain_frequency": {
+      "mean_cited_by_half_or_more": 6.472916666666666,
+      "mean_cited_by_all": 0.44166666666666665,
+      "assets_with_a_domain_cited_by_all": 200,
+      "mean_share_per_asset_by_citing_researchers": {
+        "1": 0.6132992295002094,
+        "2": 0.16254711622716747,
+        "3": 0.08273311397147821,
+        "4": 0.05112128262398695,
+        "5": 0.03324281351028689,
+        "6": 0.021738173285528406,
+        "7": 0.013403222034858433,
+        "8": 0.009172290698258959,
+        "9": 0.007001794567525039,
+        "10": 0.005740963580699931
+      }
+    }
+  },
+  "breadth": {
+    "mean_curve": [
+      14.611458333333324,
+      25.28072916666664,
+      34.02597470238095,
+      41.56030423280418,
+      48.25140542328044,
+      54.318005952380986,
+      59.901076388888946,
+      65.09708333333323,
+      69.97520833333334
+    ],
+    "mean_full": 74.04791666666667,
+    "mean_last": 4.637060185185185,
+    "mean_singleton_fraction": 0.6132992295002093,
+    "panels_by_usable_size": {
+      "9": 52,
+      "10": 428
+    },
+    "chao2_mean_estimate": 164.01057673185574,
+    "chao2_median_share_observed": 0.4908861983552544
+  },
+  "bootstrap": {
+    "replicates": 5000,
+    "seed": 20261202
+  }
+}

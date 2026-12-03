@@ -1,0 +1,48 @@
+{
+  "study_date": "2026-12-02",
+  "note": "public_reports is the live asset page, where ratings are re-derived as prices move. original_reports is the forecast-history page that keeps the ratings and targets assigned on 15 November 2026.",
+  "selection": "Purposeful illustrations chosen after inspection. These traces document links, dates, report interpretations and archived model-assigned ratings. They do not identify a model's private reasoning or causal path.",
+  "cases": [
+    {
+      "symbol": "XAGUSD.FOREX",
+      "unit": "USD per troy ounce",
+      "target_date": "2031-11-15",
+      "public_reports": "https://ipulseai.com/commodities/silver-spot-xag/ai-forecasts",
+      "original_reports": "https://ipulseai.com/commodities/silver-spot-xag/forecast-history/2026-11-15-sb8/ai-forecasts",
+      "gpt": {
+        "rating": "neutral", "original_target": 60.34, "cited_domains": 7,
+        "evidence": [
+          {"source_number": 1, "url": "https://silverinstitute.org/wp-content/uploads/2026/04/World-Silver-Survey-2026.pdf", "identity": "World Silver Survey 2026", "audit": "Direct report citation. Published April 15, researched by Metals Focus. The annual market balance table shows a 46.3-million-ounce projected shortfall."},
+          {"source_number": 7, "url": "https://www.globenewswire.com/news-release/2026/11/13/3402349/0/en/silver-market-set-for-sixth-consecutive-annual-deficit-in-2026.html", "publisher_copy": "https://silverinstitute.org/silver-market-set-for-sixth-consecutive-annual-deficit-in-2026/", "audit": "GPT's base case uses the revised 35-million-ounce shortfall. The issuer dated the revision November 12. Its newswire URL carries November 13."}
+        ]
+      },
+      "claude": {
+        "rating": "neutral", "original_target": 61.33, "cited_domains": 13,
+        "evidence": [
+          {"archived_field": "web search queries", "audit": "One of the report's five recorded queries is 'Silver Institute World Silver Survey 2026 deficit'."},
+          {"source_number": 4, "url": "https://news.metal.com/newscontent/104042394-the-silver-deficit-is-widening-%E2%80%93-but-it-is-smaller-than-many-believe", "identity": "Shanghai Metals Market (SMM) republication of a GOLDINVEST article, published 5 August 2026", "audit": "Cited for the sentence that states the 46.3-million-ounce deficit. The article attributes the figure to the World Silver Survey 2026 and links to the survey PDF. It does not mention the 35-million-ounce revision of 12 November. Checked on 3 December 2026."},
+          {"source_number": 12, "url": "https://www.mining.com/silver-shortage-could-flip-to-surplus-in-2027-deutsche/", "audit": "Cited for the same sentence. The page could not be retrieved on 3 December 2026, so its content was not audited."},
+          {"source_number": 6, "url": "https://investingnews.com/silver-institute-forecast/", "audit": "This cited April 21 article names the survey and links to its PDF. The frozen claim map associates source 6 with a driver, a friction and sector-market alignment."},
+          {"archived_field": "forecast_step_rationales, step 2", "audit": "The rationale explicitly names the World Silver Survey. The report's base case uses the April estimate of 46.3 million ounces and points to its sources 4 and 12 for that particular sentence. Source 6 independently establishes a visible route to the survey."}
+        ]
+      },
+      "pair": {"common_cited_domains": 0, "combined_cited_domains": 20, "common_cleaned_urls": 0, "combined_cleaned_urls": 25}
+    },
+    {
+      "symbol": "NVDA.NASDAQ",
+      "unit": "USD per share",
+      "target_date": "2031-11-15",
+      "public_reports": "https://ipulseai.com/stocks/nvidia-nvda/ai-forecasts",
+      "original_reports": "https://ipulseai.com/stocks/nvidia-nvda/forecast-history/2026-11-15-sb8/ai-forecasts",
+      "gpt": {
+        "rating": "buy", "original_target": 338.54, "cited_domains": 6,
+        "evidence": [{"source_number": 8, "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000082/nvda-20261111.htm", "audit": "Form 8-K, item 5.02 announces a leadership transition. Item 9.01 identifies the company announcement as Exhibit 99.1."}]
+      },
+      "claude": {
+        "rating": "neutral", "original_target": 216.97, "cited_domains": 11,
+        "evidence": [{"source_number": 7, "url": "https://www.sec.gov/Archives/edgar/data/0001045810/000104581026000082/nvidiaannouncesceotransiti.htm", "audit": "The cited exhibit is in the same accession as the GPT filing. The SEC serves the document at the equivalent path with the issuer identifier 1045810."}]
+      },
+      "pair": {"common_cited_domains": 1, "combined_cited_domains": 16, "common_cleaned_urls": 0, "combined_cleaned_urls": 28, "shared_sec_accession": "0001045810-26-000082"}
+    }
+  ]
+}

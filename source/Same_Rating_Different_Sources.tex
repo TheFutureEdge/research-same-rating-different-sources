@@ -1,0 +1,486 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,amssymb,booktabs,array,graphicx,xcolor,enumitem}
+\PassOptionsToPackage{hyphens}{url}
+\usepackage{hyperref}
+\usepackage{caption}
+\usepackage{placeins}
+\usepackage{float}
+\definecolor{teal}{HTML}{126C66}
+\hypersetup{colorlinks=true,linkcolor=teal,citecolor=teal,urlcolor=teal,pdftitle={Same Rating, Different Sources? Agreement, Citation Overlap, and Evidence Independence in LLM Investment Research Agents},pdfauthor={Russlan Ramdowar},pdfsubject={A paired audit of ratings, search queries and web citations in a production multi-agent investment research release},pdfkeywords={LLM agents, web search, deep research, citation provenance, source overlap, inter-model agreement, multi-agent systems, evidence independence, financial forecasting, iPulse AI}}
+\graphicspath{{figures/}{../figures/}}
+\captionsetup{font=small,labelfont=bf}
+\setlength{\parskip}{5pt}
+\setlength{\parindent}{0pt}
+\raggedbottom
+\renewcommand{\topfraction}{0.95}
+\renewcommand{\bottomfraction}{0.95}
+\renewcommand{\textfraction}{0.05}
+\renewcommand{\floatpagefraction}{0.85}
+\setlist{nosep,leftmargin=*}
+\renewcommand{\arraystretch}{1.18}
+\newcommand{\finding}[1]{\textbf{#1}}
+\newcommand{\repourl}{https://github.com/TheFutureEdge/research-same-rating-different-sources}
+
+% Optional contact line: put the author's contact address between the braces
+% to print it under the affiliation. Left empty, the line is omitted.
+\def\authorcontact{russlan@ipulseai.com}
+\ifx\authorcontact\empty\def\contactline{}\else\def\contactline{\\\texttt{\authorcontact}}\fi
+
+\title{\textbf{Same Rating, Different Sources?}\\[7pt]\large Agreement, Citation Overlap, and Evidence Independence\\in LLM Investment Research Agents}
+\author{Russlan Ramdowar\\Future Edge Group FZE, United Arab Emirates\contactline\\\small ORCID: \href{https://orcid.org/0009-0004-9311-6957}{0009-0004-9311-6957}}
+\date{3 December 2026}
+
+\setlength{\emergencystretch}{2em}
+\begin{document}
+\maketitle
+\begin{abstract}
+When two AI research agents reach the same investment rating, is that two pieces of evidence or one? We audit a production release of 5,236 five-year investment reports on 480 assets, produced on GPT-6.1 Sol, Claude Opus 5.5 and Gemini 4 Hydrogen, 4,778 of them by web-searching agents. On 458 assets, GPT and Claude worked from the same investment framework and the same input data. They gave the identical rating on 70.5\% of assets (Cohen's $\kappa=0.42$), against 50.2\% expected from their rating habits alone. Nearly three quarters of those agreements were shared Neutral calls. When either model took a direction, the other matched it 38.6\% of the time, and in 83\% of disagreements Claude was the more bullish. The two models never issued the same search query, and the median pair shared 9.1\% of its cited domains. Pairs that agreed shared no more sources than pairs that disagreed. What two reports cited in common depended on which model was searching: two GPT reports written under different frameworks shared 51\% of their cited domains on average, while GPT and Claude under the same framework shared 11\%. Citation lists also misstate independence in both directions. Two Neutral silver reports with twenty cited domains and none in common traced back to one industry survey, and used different vintages of its deficit estimate. Two NVIDIA reports cited the same SEC filing and reached different ratings. Whether a pair shares any source at all ranges from 28\% to 88\% of pairs, depending on how a source is identified. Across the researchers on each asset, 61\% of cited domains appeared in a single report, and the last researcher still added 4.6 new ones. Vote counts and citation counts both miss what matters for independence: where a claim originated, and when. We release report-level data and code.
+\end{abstract}
+\textbf{Keywords:} LLM agents; web search; deep research; citation provenance; source overlap; inter-model agreement; multi-agent systems; evidence independence; financial forecasting.
+
+
+\section{Introduction}
+
+On 15 November 2026, two AI research agents were given the same assignment: forecast the price of silver five years out, and rate it. One ran on GPT-6.1 Sol, the other on Claude Opus 5.5. They followed the same investment framework and started from the same data. Each then searched the web on its own and wrote a full report. Both rated silver Neutral. Their five-year price targets were \$60.34 and \$61.33 an ounce, 99 cents apart. Between them the two reports cited twenty web domains, and not one domain appeared on both lists.
+
+This looks like the best case for a second opinion. Two models from competing labs ran two separate searches, read twenty sources, and returned one answer. A reader would count it as two independent confirmations, and so would most aggregation rules.
+
+That reading is wrong twice over. Follow the deficit estimate that anchors each report and both trails end in the same place: the Silver Institute's market balance, researched by Metals Focus. GPT cited the Institute directly. Claude cited news articles that report the Institute's survey. Two citation lists with nothing in common lead back to one origin. And the two reports are not even using the same number. Claude's base case rests on the 2026 deficit forecast in the April survey, 46.3 million ounces. GPT's rests on 35 million ounces, from an update released on 12 November, three days before the reports were written. These are two vintages of one estimate: versions published on different dates. The citation lists hide a source the two reports share. The matching ratings hide a fact on which they differ (Figure~\ref{fig:silver}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{silver_trail.pdf}
+\caption{\textbf{Twenty cited domains, one origin, two vintages.} GPT-6.1 Sol and Claude Opus 5.5 both rated silver Neutral, set price targets 99 cents apart, and cited no domain in common. Both source trails lead to the Silver Institute's market balance. GPT's base case uses the November 2026 update. Claude's uses the April survey.}
+\label{fig:silver}
+\end{figure}
+
+The case matters because agreement between models is becoming a unit of evidence. Multi-agent systems, model councils and ensembles treat a second model's concurrence as confirmation. Web-searching ``deep research'' agents attach citation lists that invite the reader to check. The underlying logic is as old as Condorcet: additional votes add information only to the extent that the voters' errors are independent \cite{condorcet,ladha}. Recent work shows that the errors of different language models are correlated \cite{kim,goel}. Web search adds a second channel that has been studied far less. Agents that reason differently may be reading the same documents, and agents that cite different websites may be reading the same fact.
+
+This paper measures how far the silver case generalizes. The data are one complete production release of iPulse AI, an open agentic investment research platform: 5,236 five-year reports on 480 assets, with 47,426 recorded web searches. A natural experiment sits inside the release. On 458 assets, GPT-6.1 Sol and Claude Opus 5.5 each ran the same investment framework from the same input snapshot. We compare what the two models concluded, what they searched for, and what they cited. We then use the other 3,664 web-searching reports on the same assets, most of them written on Gemini 4 Hydrogen under eight other frameworks, to ask whether it is the model or the framework that decides which sources a report cites. There are seven findings.
+
+\begin{enumerate}[itemsep=3pt,topsep=3pt]
+\item \finding{Agreement is real, and mostly Neutral.} The two models gave the identical rating on 323 of 458 assets (70.5\%, Cohen's $\kappa=0.42$). Their rating habits alone would produce 50.2\%. But 238 of the 323 agreements are Neutral with Neutral, and a forecaster who answered Neutral every time would match GPT on 66.4\% of assets.
+\item \finding{The models rarely contradict each other. They disagree about when to commit.} When either model takes a direction, the other gives the same rating only 38.6\% of the time. Yet just 2 of 458 pairs point in opposite directions. In 129 of the 135 disagreements one model is Neutral and the other is not, and Claude is the more bullish in 83\% of them.
+\item \finding{Same rating, different sources.} The two models did not issue a single search query in common on any asset. The median pair shared 9.1\% of its cited domains, typically a single domain. Pairs that agreed shared no more sources than pairs that disagreed, and the 53 pairs with no cited domain in common agreed most often of all (81\%).
+\item \finding{Sources follow the model, not the framework.} Two GPT reports on the same asset, written under different investment frameworks, shared 51\% of their cited domains on average. GPT and Claude under the same framework shared 10.7\%, about the same as GPT and Claude under different frameworks (10.5\%).
+\item \finding{``Same source'' is not a stable fact.} The share of pairs with no source in common runs from 72\% when sources are matched by exact URL to 12\% when they are matched by domain. One formatting rule for SEC addresses moves 114 pairs, a quarter of the sample, from ``nothing shared'' to ``something shared''.
+\item \finding{Citation lists misstate independence in both directions.} The silver reports had disjoint citation lists, a common origin, and different vintages of the same estimate. Two NVIDIA reports cited the same SEC filing and reached different ratings, with one price target 56\% above the other.
+\item \finding{More researchers keep finding new sources.} Each asset had nine or ten web-searching researchers. On the average asset, 61\% of cited domains appeared in exactly one report, and the last researcher still added 4.6 domains that no one else had cited.
+\end{enumerate}
+
+Taken together, the results separate three things that a ``second opinion'' is often assumed to deliver at once. A matching rating shows that two models reached the same \emph{verdict}. It says little about whether they read the same \emph{sources}, and nothing about whether they relied on the same \emph{evidence}. The first two can be computed from the records a research system already keeps. The third has to be read. We propose a short origin-and-vintage check for it in Section~\ref{sec:discussion}.
+
+\subsection{Contributions}
+
+\begin{itemize}[itemsep=3pt,topsep=3pt]
+\item \textbf{A paired measurement of cross-model agreement at production scale, with base rates.} On 458 assets with the framework and inputs held fixed, we report raw agreement, agreement expected from rating habits, chance-corrected agreement, agreement conditional on a directional call, and the direction of disagreement.
+\item \textbf{A decision-level test of whether agreeing agents share sources.} To our knowledge this is the first study to link the verdicts of web-searching agents to their search queries and citation lists pair by pair, and to separate the effect of the model from the effect of the instructions on what gets cited.
+\item \textbf{A sensitivity ladder for source identity and two documented source trails.} We show how the count of ``independent'' pairs depends on the definition of a source, and document one case of a hidden common origin with diverging vintages and one case of a common filing with diverging verdicts.
+\item \textbf{A measurement of what additional researchers add,} a practical origin-and-vintage check, and a public release of report-level data and of the code that reproduces the results.
+\end{itemize}
+
+\subsection{Relationship to Prior Work on iPulse AI}
+
+Four earlier studies used archives from the same platform. \emph{When AI Advisors Agree} tested whether agreement among advisors predicts later forecast error \cite{ramdowar-agree}. \emph{When Models Judge Models} varied how a synthesizing model weighs a fixed set of reports \cite{ramdowar-models}. \emph{When the Horizon Changes the Verdict} compared ratings of the same assets across forecast horizons \cite{ramdowar-horizon}, and \emph{When Is Fresh AI Stock Analysis Worth It?} asked when a new round of research pays for itself \cite{ramdowar-fresh}. All four start from the finished reports. The present study opens the layer underneath. It is the first in the series to use the search queries and citation records, and it asks what agreeing reports have in common before any outcome is known.
+
+
+\section{Related Work}
+
+\textbf{Independence and aggregation.} Condorcet's jury theorem promises that a majority of independent, better-than-chance voters converges on the truth \cite{condorcet}. The promise weakens as votes become correlated \cite{ladha}. Clemen and Winkler showed that the value of combining dependent information sources saturates quickly: a handful of positively correlated experts can be worth little more than one \cite{clemen}. Lorenz and colleagues found that social influence narrows the diversity of a crowd's estimates without improving their accuracy \cite{lorenz}. Language-model systems inherit the same logic. Self-consistency \cite{wang} and multi-agent debate \cite{du} both treat agreement as a signal of correctness, and Yang and colleagues report that the diversity of agents, more than their number, determines how much a multi-agent system gains \cite{yang-diversity}.
+
+\textbf{Homogeneity among language models.} Kleinberg and Raghavan warned that widespread reliance on similar algorithms can reduce collective decision quality \cite{kleinberg}, and Bommasani and colleagues documented outcome homogenization when systems share components \cite{bommasani}. Kim and colleagues measured substantially correlated errors across hundreds of language models \cite{kim}. Goel and colleagues found that model mistakes are becoming more similar as capabilities grow, which undermines the use of one model to oversee another \cite{goel}. In finance, Zhang reports that nominally independent LLM trading signals share a bias so strongly that many calls amount to roughly one effective vote \cite{zhang-bullish}. These studies measure the similarity of outputs. They do not look at what the models read. Our study adds the retrieval layer.
+
+\textbf{Citations in AI search and research agents.} A first strand asks whether a citation supports the sentence it is attached to. Liu and colleagues found that only about half of the sentences produced by generative search engines were fully supported by their citations \cite{liu}. Gao and colleagues built a benchmark for citation quality \cite{gao}, and DeepTRACE audits deep research systems along the same lines \cite{deeptrace}. A second strand compares which sources different systems cite. Zhang and colleagues found that roughly a third of the domains cited by LLM-based search engines were absent from traditional search results \cite{zhang-coverage}. Yang found that the news domains cited by AI search systems are far more similar within a provider than across providers \cite{yang-news}. Kirsten and colleagues characterized how generative search differs from ranked search in source diversity and stability \cite{kirsten}. Pyk\"al\"a and Kaski showed that repeated runs of a single deep research system share very few citations and that the set of discovered sources does not saturate \cite{pykala}. Sharma and Suchdev compared two web research agents on a pair of stocks under different user priorities \cite{sharma}. Our study differs in three ways. It pairs each citation list with a decision, at the scale of hundreds of assets. It holds the task, the framework and the inputs fixed across models. And it follows two pairs past the citation list to the origin and date of the underlying claim. We are not aware of prior work that tests whether disjoint citation lists from different agents lead back to a common upstream source.
+
+\textbf{Herding and data vintages in finance.} Human analysts are subject to the same concerns. Welch showed that analysts' recommendations are pulled toward the prevailing consensus \cite{welch}. Croushore and Stark showed that empirical conclusions can change with the vintage of the data used, and built a real-time data set to make vintages explicit \cite{croushore}. The silver case is a small instance of the vintage problem inside AI-generated research.
+
+
+\section{Data and Design}
+
+\subsection{The Release}
+
+iPulse AI covers each asset with a panel of AI advisors. Every advisor writes its own five-year research report, and a separate model then synthesizes the panel into a consensus. We study the individual reports of one complete production release, generated from 15 November 2026 and published on 19 November 2026 \cite{ipulse-release}. The study covers the whole release, with no sampling.
+
+The release covers 480 assets: 458 market assets (415 equities, 19 crypto assets, 14 currency pairs, 5 commodities and 5 funds) and 22 residential property benchmarks. Each market asset has ten \emph{researcher} reports, written by agents that search the web and cite what they use, and one \emph{thinker} report written without search. Each property benchmark has nine researcher reports. That makes 4,778 researcher reports and 458 thinker reports, 5,236 in all, with 47,426 recorded search queries.
+
+An advisor is an investment framework running on a model. A framework is a standing set of instructions that describes an investment philosophy and what the report must contain. Nine frameworks appear on every market asset. One of them, the generalist Universal Investor framework, runs twice: once on GPT-6.1 Sol and once on Claude Opus 5.5. The other eight (Value Seeker, Vulture, Strategist, Whistleblower, Visionary, Titan, Insider and Anthropologist) each run once in researcher mode, most often on Gemini 4 Hydrogen and otherwise on GPT-6.1 Sol. On 251 market assets GPT wrote at least one of these additional reports, 426 in total. Because every framework other than Universal Investor appears once per asset, any two researcher reports from the same model on the same asset follow different frameworks. Table~\ref{tab:models} summarizes the release by model.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}lrrrrr@{}}\toprule
+ & & & \multicolumn{2}{c}{Median per report} & Cited domains that no other \\ \cmidrule(lr){4-5}
+Model & Reports & Researcher & Queries & Cited domains & report on the asset cites \\ \midrule
+Gemini 4 Hydrogen & 3,783 & 3,325 & 10 & 18 & 31\% \\
+GPT-6.1 Sol & 973 & 973 & 10 & 4 & 23\% \\
+Claude Opus 5.5 & 480 & 480 & 5 & 11 & 50\% \\ \midrule
+All & 5,236 & 4,778 & & & \\ \bottomrule
+\end{tabular}
+\caption{\textbf{The release by model.} Medians are over researcher reports with a recorded search trace (4,748 of 4,778). The 458 thinker reports ran on Gemini 4 Hydrogen without web search.}
+\label{tab:models}
+\end{table}
+
+\subsection{The Matched Pair}
+
+On every market asset, the Universal Investor framework ran on both GPT-6.1 Sol and Claude Opus 5.5. The two runs received the same framework text and the same frozen input snapshot for the asset, which includes its fundamentals and a shared briefing on global conditions. Both were asked for the same output: a quarterly price path to November 2031, bull and bear scenarios, and a five-level rating. What differed was the model and everything that travels with it, including its search tool, its choice of queries and the way it reports citations. This gives 458 matched pairs, one per market asset: 916 reports containing 6,731 search queries.
+
+\subsection{Measures}
+
+\textbf{Rating.} Every report carries the model's own rating on a five-level scale: Sell all, Partial sell, Neutral, Buy, Strong buy. We use the rating the model assigned when it wrote the report, as archived on each asset's forecast-history page.
+
+\textbf{Search queries.} Each researcher report records the queries its agent issued. We treat two queries as the same when they match after lowercasing and collapsing whitespace.
+
+\textbf{Cited sources.} Each report lists the web sources its agent retrieved for the asset and flags the ones it cited. Our main unit is the registrable domain of a cited source, such as \texttt{sec.gov} or \texttt{reuters.com}, so that two pages on one site count as one source. Section~\ref{sec:identity} varies this definition from the exact URL to the domain.
+
+\textbf{Overlap.} For two reports with cited-domain sets $A$ and $B$, the Jaccard overlap is $J=|A\cap B|/|A\cup B|$ \cite{jaccard}. Because lists differ in length, we also report the number of shared domains and the shared fraction of the shorter list, $|A\cap B|/\min(|A|,|B|)$.
+
+\textbf{Baselines and uncertainty.} Agreement and overlap both need a base rate. For ratings, we keep each model's ratings and re-pair them at random among assets of the same class. The expected match rate has a closed form (Appendix~\ref{app:methods}), and the same idea with pooled classes gives Cohen's $\kappa$ \cite{cohen}. For overlap, we compare each pair of reports with the same two kinds of report taken from different assets of the same class. Intervals are 95\% percentile intervals from 5,000 bootstrap draws of assets within asset class \cite{efron}.
+
+
+\section{Results}
+\label{sec:results}
+
+\subsection{Agreement Is Real, Mostly Neutral, and One-Sided When It Breaks}
+
+The two models gave the identical rating on 323 of 458 assets, or 70.5\% (Figure~\ref{fig:ratings}). With five labels to choose from, that sounds impressive until one looks at how the labels are used. GPT rated 304 assets Neutral and Claude rated 301 Neutral. Neither model issued a single Strong buy. Two raters who lean this heavily on one label will often coincide out of habit.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{rating_agreement.pdf}
+\caption{\textbf{Agreement is concentrated on Neutral.} Left: ratings of the same 458 assets by the two models. Right: the share of assets with the identical rating, against two baselines, and the share when at least one model takes a direction (220 assets).}
+\label{fig:ratings}
+\end{figure}
+
+Re-pairing measures the habit. If each model keeps its ratings but the ratings are shuffled among assets of the same class, the expected match rate is 50.2\%. The true pairing adds 20.4 percentage points (95\% interval 15.8 to 24.4). Cohen's $\kappa$ is 0.42 (0.34 to 0.49), which the conventional scale calls moderate agreement \cite{landis}. Among the 415 equities alone, the models agree on 68.2\% against 48.0\% expected. The two models do respond to the same asset in the same way more often than their habits predict.
+
+A simpler benchmark is more sobering. Predict Neutral for every asset and you match GPT's rating 66.4\% of the time. Knowing Claude's actual rating raises that to 70.5\%.
+
+The agreement is also concentrated where it is least informative. Of the 323 matches, 238 are Neutral with Neutral, 60 are Buy with Buy, and 25 are Partial sell with Partial sell. On the 220 assets where at least one model took a direction, the other gave the same rating 85 times, or 38.6\%.
+
+That number should not be read as conflict. On only two assets did the models point in opposite directions, with GPT at Partial sell and Claude at Buy. When both models took a direction, which happened on 91 assets, they chose the same label 85 times. The disagreement is almost entirely about whether to take a position at all: 129 of the 135 disagreements pair one Neutral with one directional call.
+
+The disagreement is also lopsided. Claude was the more bullish model in 112 of the 135 disagreements, or 83\% (exact sign test, $p<10^{-14}$). The two most common patterns are GPT Neutral with Claude Buy (64 assets) and GPT Partial sell with Claude Neutral (42 assets). Across the sample Claude issued 126 Buy ratings to GPT's 81, and 31 sell ratings (Sell all or Partial sell) to GPT's 73. Given the same framework and the same inputs, the two models drew the line between holding and acting in different places.
+
+\subsection{Agreeing Reports Do Not Share More Sources}
+\label{sec:overlap}
+
+Start with the searches. The 916 matched reports issued 6,731 queries. GPT issued a median of 9.5 per report and Claude issued exactly five every time. On no asset did the two models issue even one query in common.
+
+They also ended up on different websites. GPT cited a median of four domains per report and Claude eleven. The typical pair had exactly one cited domain in common. The median Jaccard overlap is 9.1\% and the mean 10.7\%. For reference, a GPT report and a Claude report on two \emph{different} assets of the same class share 3.7\%, so working on the same asset does pull the two lists together, but not far. Of the 458 pairs, 53 share no cited domain, 227 share one, 155 share two, and 23 share three or four (Figure~\ref{fig:overlap}, left).
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{overlap_and_agreement.pdf}
+\caption{\textbf{Reports that share more sources do not agree more.} Left: the 458 matched pairs by the number of cited domains the two reports have in common. Right: the share of pairs with the identical rating in each group, with 95\% Wilson intervals.}
+\label{fig:overlap}
+\end{figure}
+
+Now the question in the title. If the models agreed because they had read the same material, agreeing pairs should share more sources than disagreeing pairs. They do not. Pairs with the same rating have a mean overlap of 10.2\%. Pairs with different ratings have 11.7\% (difference $-1.5$ points, interval $-2.9$ to $-0.1$). The medians are 8.3\% and 10.0\%.
+
+Read the other way, the agreement rate \emph{falls} as shared sources rise: 81\% for pairs with no domain in common, 70\% with one, 69\% with two, and 61\% with three or more (Figure~\ref{fig:overlap}, right). The ordering holds within equities alone: 73\%, 68\%, 68\% and 61\%.
+
+The practical consequence is that a matching rating is no sign of shared reading. Of the 323 agreements, 43 came from reports with no cited domain in common, and 135 from reports with no cited URL in common even after the SEC identifier fix described in Section~\ref{sec:identity}.
+
+\subsection{Sources Follow the Model, Not the Framework}
+\label{sec:model}
+
+If the same framework and the same inputs do not bring two models to the same sources, what does? The rest of the release gives a direct answer. Each market asset has ten researcher reports, and any two of them fall into one of three groups: the same model under different frameworks, different models under different frameworks, or, once per asset, different models under the same framework. Figure~\ref{fig:pairs} shows the mean overlap for each kind of pairing.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{model_pair_overlap.pdf}
+\caption{\textbf{Citation overlap follows the model.} Mean Jaccard overlap in cited domains between two researcher reports on the same market asset, by pairing. Ticks mark the overlap between the same kinds of report on different assets of the same class.}
+\label{fig:pairs}
+\end{figure}
+
+Two GPT reports on the same asset, written under two different investment frameworks, share 50.6\% of their cited domains, and not one of the 645 such pairs has an empty intersection. Two Gemini reports under different frameworks share 21.1\%. Every cross-model pairing sits between 7.9\% and 11.0\%. The matched pair, the only pairing that holds the framework fixed, comes in at 10.7\%. GPT and Claude under different frameworks come in at 10.5\%. Holding the framework fixed bought essentially no additional overlap.
+
+List length does not explain the GPT result. Take the domains that one GPT report cites, about four on average. A second GPT report on the asset, which also cites about four domains, covers 67\% of them. The Claude report cites eleven domains and covers 38\%. A Gemini report cites eighteen and covers 43\%. The longer lists had more chances to match and matched less.
+
+The same comparison can be made asset by asset. On the 251 assets that have both a second GPT report and the matched pair, the GPT-with-GPT overlap exceeds the GPT-with-Claude overlap on 249.
+
+This is not because GPT cites the same handful of sites everywhere. Two GPT reports on \emph{different} assets of the same class share only 8.3\%. For a given asset, GPT returns to a home set of sources, and Gemini does so to a lesser degree. Changing the instructions changes what a model argues. It does much less to change where the model looks. Changing the model does.
+
+Table~\ref{tab:models} shows the same thing from the other side. Half of the domains a Claude report cites are cited by no other report on that asset, although the nine other researchers cite about seventy domains between them. For Gemini the share is 31\% and for GPT 23\%. The model that appears once on each asset is the one whose citations the rest of the panel duplicates least.
+
+\subsection{What Counts as the Same Source?}
+\label{sec:identity}
+
+Everything so far identifies a source by its domain. That is a choice, and the number of pairs that appear to share nothing depends heavily on it (Figure~\ref{fig:ladder}).
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{source_identity.pdf}
+\caption{\textbf{The count of ``independent'' pairs depends on the definition of a source.} Number of matched pairs, out of 458, in which the two reports share no cited source, under seven definitions of source identity.}
+\label{fig:ladder}
+\end{figure}
+
+Match sources by exact URL, as recorded, and 329 of the 458 pairs (72\%) share nothing. Strip tracking parameters and fragments, and 298 pairs (65\%) still share nothing. Then apply one more rule. Addresses in the SEC's EDGAR archive contain the company's identifier, which can be written with or without leading zeros, and both forms open the same document. Normalizing that one field drops the count to 184 (40\%). A single formatting convention accounted for 114 pairs, a quarter of the sample. Grouping documents that belong to one SEC filing gives 178. Matching by hostname gives 60, and by registrable domain 53 (12\%). Counting domains that were retrieved but not cited gives 44 (10\%).
+
+So the statement ``these two reports have no source in common'' is true of 72\% of pairs or of 12\%, depending on a bookkeeping decision. Neither end is right. The URL is too strict, because two addresses can open the same filing. The domain is too loose, because \texttt{sec.gov} hosts every U.S.\ issuer and a newswire hosts everyone's press releases. And no rung of the ladder reaches the silver problem, where the common origin sits one link beyond the cited page.
+
+The result of Section~\ref{sec:overlap} does not depend on the rung. At no level of the ladder do agreeing pairs overlap materially more than disagreeing pairs (Table~\ref{tab:ladder}).
+
+\subsection{Two Source Trails}
+\label{sec:cases}
+
+To see what sits behind the counts, we traced two pairs by hand, reading both reports and opening the documents they cite \cite{ipulse-silver,ipulse-nvda}. Table~\ref{tab:cases} gives the record.
+
+\textbf{Silver: one origin, two vintages.} Both reports rated silver Neutral, with targets 99 cents apart. GPT cited seven domains and Claude thirteen, with none in common, and the 25 pages behind them had none in common either. GPT's report cites the Silver Institute's \emph{World Silver Survey 2026}, researched and produced by Metals Focus and released in April \cite{wss}, along with a newswire copy of the Institute's release of 12 November \cite{si-nov}. Claude's report names the same survey, and one of its five searches asked for it by name. For the deficit figure it cites a Shanghai Metals Market article of August, which attributes the number to the survey and links to it \cite{smm}. It also cites an Investing News Network article of 21 April on the survey's findings \cite{inn}. The websites differ. The market balance behind them comes from one publisher.
+
+The two reports nevertheless use different numbers. The April survey projected a 2026 market deficit of 46.3 million ounces. The November release put it at 35 million. GPT's report states both figures and builds on the later one. Claude's report uses 46.3 million and does not mention the update, which was three days old. The routes to a valuation differ as well. GPT argues from industrial demand, recycling and by-product supply that cannot respond to price. Claude argues from real interest rates and the gold-to-silver ratio, dividing an assumed \$4,300 gold price by a ratio of 70 to reach about \$61. The two reports took different routes from different vintages of one estimate and arrived at the same verdict, 99 cents apart.
+
+\textbf{NVIDIA: one filing, two verdicts.} The NVIDIA pair is the reverse. The two reports share one cited domain out of sixteen, \texttt{sec.gov}, and no URL, even after routine cleanup. Yet both cite the same filing: a Form 8-K filed on 12 November 2026 announcing a chief executive transition \cite{nvda-8k}. GPT cites the 8-K itself. Claude cites its Exhibit 99.1, the company's press release \cite{nvda-ex}, through an address that writes the company identifier with leading zeros. Both models read the same event in the same filing, three days after it was filed.
+
+They came away with different verdicts. GPT rated NVIDIA Buy with a target of \$338.54, on the argument that ``normalized earnings rise faster than the valuation contracts,'' with the succession keeping the multiple restrained. Claude rated it Neutral with a target of \$216.97, expecting a 2028--29 ``capex digestion'' that trims both earnings and the multiple. GPT's target is 56\% above Claude's.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}lll@{}}\toprule
+ & Silver & NVIDIA \\ \midrule
+Rating, GPT / Claude & Neutral / Neutral & Buy / Neutral \\
+Five-year price target, GPT / Claude & \$60.34 / \$61.33 & \$338.54 / \$216.97 \\
+Cited domains, GPT / Claude & 7 / 13 & 6 / 11 \\
+Cited domains in common & 0 of 20 & 1 of 16 \\
+Cited pages in common, after URL cleanup & 0 of 25 & 0 of 28 \\
+What the trail shows & One survey, two vintages & One SEC filing, two readings \\ \bottomrule
+\end{tabular}
+\caption{\textbf{Two traced pairs.} Ratings and targets are those the models assigned on 15 November 2026 for November 2031. Silver is priced per troy ounce and NVIDIA per share.}
+\label{tab:cases}
+\end{table}
+
+The two cases fail in opposite directions. In silver, the citation lists understate what the reports share. In NVIDIA, a shared citation coexists with different ratings and a price target 56\% higher. In neither case does the citation list tell the reader what the agreement, or the disagreement, is made of.
+
+\subsection{What the Tenth Researcher Adds}
+\label{sec:breadth}
+
+Each asset has nine or ten web-searching researchers. Is that redundant? Figure~\ref{fig:breadth} answers by averaging over every possible ordering of the researchers on each asset \cite{colwell}. One researcher cites 14.6 domains on average. Three together cite 34.0, five cite 48.3, and the full panel cites 74.0. The curve bends but does not flatten. The fifth researcher adds 6.7 new domains, and the last still adds 4.6.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{panel_breadth.pdf}
+\caption{\textbf{A small common core and a long tail.} Left: mean number of distinct cited domains as researchers are added, averaged over all orderings and all 480 assets; the band is the middle half of assets. Right: share of an asset's cited domains by the number of researchers citing them.}
+\label{fig:breadth}
+\end{figure}
+
+The right panel shows why. On the average asset, 61\% of cited domains are cited by exactly one researcher and another 16\% by exactly two. Only 6.5 domains per asset, about 9\%, are cited by at least half of the panel. Fewer than half of the assets (200 of 480) have even one domain that every researcher cites. Ten agents researching the same asset produce a small common core and a long tail.
+
+How long is the tail? Ecologists face the same question when they estimate how many species live in a habitat from a few field samples. Treating each researcher as a sample, the Chao2 estimator \cite{chao} puts the pool of domains the panel was drawing from at no fewer than 164 per asset on average. The typical panel observed about half of it.
+
+More researchers therefore do keep widening the set of sources. What the count cannot say is whether a new domain carries a new fact, a newer vintage of an old fact, or the same fact again from another outlet. In the silver case all three would have added one to the total.
+
+
+\section{What a Second Opinion Certifies}
+\label{sec:discussion}
+
+The results separate three layers that are easy to run together (Table~\ref{tab:layers}).
+
+\textbf{Same verdict.} The ratings match. This can be computed, and it needs a base rate. Here the raw rate is 70.5\%, which is 20 points above habit and falls to 39\% once either model commits to a direction.
+
+\textbf{Same sources.} The citation lists overlap. This can also be computed, but the answer depends on how a source is defined and, above all, on which model did the searching. Here the overlap is about 10\% and has no positive relationship with agreement.
+
+\textbf{Same evidence.} The decisive claims rest on the same originating facts, of the same date. This cannot be computed from the first two layers. The silver pair has the same verdict, no shared sources, a shared origin and different vintages. The NVIDIA pair has different verdicts and the same filing.
+
+\begin{table}[!htb]
+\centering\small
+\begin{tabular}{@{}p{.09\linewidth}>{\raggedright\arraybackslash}p{.27\linewidth}>{\raggedright\arraybackslash}p{.24\linewidth}>{\raggedright\arraybackslash}p{.15\linewidth}>{\raggedright\arraybackslash}p{.14\linewidth}@{}}\toprule
+Layer & Question & How to check & Silver & NVIDIA \\ \midrule
+Verdict & Did the agents reach the same rating? & Compare ratings against a base rate & Same & Different \\
+Sources & Did they cite the same places? & Compare citation lists under a stated definition & None shared & One domain, no page \\
+Evidence & Do the decisive claims rest on the same facts, of the same date? & Trace the claim to its origin and vintage & Same origin, different vintage & Same filing \\ \bottomrule
+\end{tabular}
+\caption{\textbf{Three layers of agreement,} applied to the two traced pairs.}
+\label{tab:layers}
+\end{table}
+
+A second opinion is usually bought for the third layer and evaluated on the first. The citation list looks like a bridge between them, and here it is not one.
+
+\FloatBarrier
+\subsection{An Origin-and-Vintage Check}
+
+The third layer can be checked by a reader, or by a system, in four steps.
+
+\begin{enumerate}[itemsep=3pt,topsep=3pt]
+\item \textbf{Pick the decisive claim.} Find the number or event that would change the thesis if it changed. For silver it is the size of the market deficit.
+\item \textbf{Trace it to its originator.} Follow the citation through news coverage and aggregators to whoever produced the number. For silver, both trails end at the Silver Institute and Metals Focus.
+\item \textbf{Record the vintage.} Note the date of the estimate, not the date of the article that repeats it, and check whether the originator has published a later one.
+\item \textbf{Compare interpretations.} Once two reports are known to rest on the same fact, they are one piece of evidence about the fact, and two opinions only about how to read it.
+\end{enumerate}
+
+Applied to the silver pair, the check surfaces both problems: the common origin at step 2 and the superseded estimate at step 3.
+
+\subsection{Implications for Multi-Agent Research Systems}
+
+\textbf{To diversify sources, change the model.} A panel of many frameworks on one model gives many arguments over a narrow base of sources. Two GPT reports under different frameworks shared half of their citations, and two different models shared a tenth. If the purpose of a panel is breadth of evidence, model diversity buys more of it than framework diversity.
+
+\textbf{Deduplicate evidence by origin.} Neither the URL nor the domain identifies a piece of evidence. A synthesis step that counts supporting sources should count originators, such as the filing, the survey or the dataset, and not the pages that relay them.
+
+\textbf{Carry dates with numbers.} A figure passed from a source into a report and from a report into a synthesis should keep the date of the estimate. Two reports quoting different vintages of one series should be flagged as a data discrepancy and not treated as two opinions.
+
+\textbf{Report agreement against a base rate.} ``Seven of ten advisors agree'' means little when most ratings are Neutral. Agreement conditional on a directional call, or agreement in excess of habit, says much more.
+
+\textbf{Show provenance beside the verdict.} A reader deciding how much weight to give to a consensus is better served by the origin and date of its decisive claims than by the length of its citation list.
+
+
+\section{Scope and Limitations}
+\label{sec:limits}
+
+The results describe one production release, and they should be read with the following boundaries in mind.
+
+\textbf{One release, one date.} All reports were generated within a few days in November 2026, by one platform, under one set of prompts and one macroeconomic backdrop. Rating habits, search tools and model versions change. The intervals describe sampling variation across the assets of this release. They do not describe variation across releases, platforms or time.
+
+\textbf{Asset mix and dependence.} Of the 458 matched pairs, 415 are equities. Assets share sectors, macro exposures and the same global briefing, so pairs are not independent observations, and the bootstrap intervals are likely too narrow as statements about a wider population. The agreement rate also varies by asset class (Table~\ref{tab:classes}), and classes other than equities are small. Part of the fall in agreement as shared domains rise (Figure~\ref{fig:overlap}) is asset mix, since currency and crypto pairs share few domains and are mostly rated Neutral, and the groups at either end of that figure are small.
+
+\textbf{A model is a bundle.} ``GPT'' and ``Claude'' here mean a model together with its search tool, its query budget and its conventions for reporting citations. Claude issued exactly five queries per report and GPT a median of 9.5. GPT's records mark every retrieved source as cited (4,196 of 4,196 in the matched reports), while Claude's mark 6,524 of 8,319. We cannot attribute differences in sourcing to the model weights as distinct from the tooling around them. The findings describe the configurations as deployed.
+
+\textbf{Framework comparisons.} Only the Universal Investor framework ran on two models on every market asset. The other frameworks were assigned to Gemini or GPT by the production pipeline, not at random, and GPT's additional reports cover 251 of the 458 market assets. The comparison of pairings in Section~\ref{sec:model} is therefore observational. The released file identifies the matched pair but does not carry a framework label for the other reports, so the statement that same-model reports on an asset follow different frameworks rests on the design of the release. Property benchmarks use a separate specialist framework and are excluded from that comparison. The same-model evidence is strongest for GPT. Gemini's long lists raise the overlap between two Gemini reports under any measure that counts shared domains, and Claude appears once per asset, so its overlap with itself cannot be measured.
+
+\textbf{Visible traces only.} A citation shows that a source was attached to a report. It does not show that the source was read closely, or that the conclusion depended on it. The two matched reports also share an input snapshot that is not part of the citation overlap, so the information they have in common is larger than the overlap suggests. Query matching is lexical, and two differently worded queries can ask the same thing.
+
+\textbf{Overlap measures.} Jaccard overlap is capped when lists differ in length. With four domains against eleven, it cannot exceed 36\%, which is why we report shared counts and the shared fraction of the shorter list alongside it. Part of the high GPT-with-GPT overlap reflects GPT's short lists of prominent sites. The domain is a coarse unit, as Section~\ref{sec:identity} shows. The Chao2 estimate is a lower bound that treats researchers as exchangeable samples, which reports written by different models are not.
+
+\textbf{Two traced cases.} The silver and NVIDIA pairs were chosen after inspection because they illustrate the two failure modes cleanly. They establish that both occur. They do not estimate how often. The traces document what the reports cite and state, not the internal process by which a model arrived at a number.
+
+\textbf{No outcomes.} The forecasts mature in November 2031. Nothing in this paper says which model, which rating or which source was right, and agreement should not be read as accuracy. The paper evaluates research systems and offers no investment advice.
+
+
+\section{Conclusion}
+
+Two frontier models given the same framework and the same data agreed on seven ratings out of ten. Most of that agreement was a shared habit of saying Neutral, and almost none of the disagreement was a contradiction. Underneath the ratings, the two models searched for different things and cited different places, and the pairs that agreed had not read more in common than the pairs that disagreed. What determined a report's sources was the model that wrote it, far more than the instructions it was given.
+
+Citation lists did not settle the question of independence either. Depending on the definition of a source, between 12\% and 72\% of pairs shared nothing. Traced by hand, one pair with disjoint lists turned out to rest on one survey, and one pair citing the same filing reached different ratings, with one price target 56\% above the other.
+
+For anyone building or reading multi-agent research, the lesson is to separate the verdict, the sources and the evidence, and to check the third directly. Two Neutral ratings and two price targets 99 cents apart concealed an 11.3-million-ounce difference in the deficit the forecasts were built on. Counting votes would not have found it, and neither would counting sources. Reading the date on the evidence did.
+
+
+\section*{Data, Code, and Reproducibility}
+
+The research artifacts are available in the \href{\repourl}{public research repository}. The package contains one record for each of the 5,236 reports, with its asset, asset class, model, mode, query count and coded cited domains. The 916 matched reports also carry their ratings, coded queries and coded source identifiers under each definition of source identity. It also holds the register of the two traced cases, with links to the key documents, and the analysis and figure code. A single standard-library Python script rebuilds the results, tables and intervals from the released file, with a fixed random seed. Source identifiers are released as consistent integer codes, which is sufficient to recompute every overlap. Full report text and licensed market data are not redistributed. The two traced pairs can be read on the platform's forecast-history pages \cite{ipulse-silver,ipulse-nvda}. Those pages keep the ratings the models assigned, which are the ones analyzed here. The live pages re-derive ratings as prices move.
+
+
+\section*{Author Responsibility and Competing Interests}
+
+Russlan Ramdowar is the founder of Future Edge Group FZE, which operates iPulse AI, and has a commercial interest in the platform. Generative AI assisted with analysis code, source checks, and manuscript drafting and editing. The author takes responsibility for the research and the final text.
+
+
+\begingroup\small
+\begin{thebibliography}{99}
+\bibitem{condorcet} Marquis de Condorcet. \emph{Essai sur l'application de l'analyse \`a la probabilit\'e des d\'ecisions rendues \`a la pluralit\'e des voix}. Imprimerie Royale, Paris, 1785.
+\bibitem{ladha} Krishna K. Ladha. \emph{The Condorcet Jury Theorem, Free Speech, and Correlated Votes}. American Journal of Political Science, 36(3):617--634, 1992.
+\bibitem{kim} Elliot Myunghoon Kim, Avi Garg, Kenny Peng, and Nikhil Garg. \emph{Correlated Errors in Large Language Models}. ICML, PMLR 267:30038--30066, 2025. \href{https://arxiv.org/abs/2506.07962}{arXiv:2506.07962}.
+\bibitem{goel} Shashwat Goel, Joschka Str\"uber, Ilze Amanda Auzina, Karuna K. Chandra, Ponnurangam Kumaraguru, Douwe Kiela, Ameya Prabhu, Matthias Bethge, and Jonas Geiping. \emph{Great Models Think Alike and this Undermines AI Oversight}. ICML, PMLR 267:19621--19678, 2025. \href{https://arxiv.org/abs/2502.04313}{arXiv:2502.04313}.
+\bibitem{ramdowar-agree} Russlan Ramdowar. \emph{When AI Advisors Agree: Distinguishing Forecast Risk from Forecast Reliability}. 2026. \href{https://arxiv.org/abs/2610.13431}{arXiv:2610.13431}.
+\bibitem{ramdowar-models} Russlan Ramdowar. \emph{When Models Judge Models: How Source Identity and Disagreement Shape Multi-Agent Financial Forecasts}. 2026. \href{https://doi.org/10.5281/zenodo.23083356}{doi:10.5281/zenodo.23083356}.
+\bibitem{ramdowar-horizon} Russlan Ramdowar. \emph{When the Horizon Changes the Verdict: A Paired Study of 14,000 Multi-Agent Investment Reports}. 2026. \href{https://doi.org/10.5281/zenodo.22071673}{doi:10.5281/zenodo.22071673}.
+\bibitem{ramdowar-fresh} Russlan Ramdowar. \emph{When Is Fresh AI Stock Analysis Worth It? Allocating a Limited Research Budget Across Price Updates, Deep Forecast Refreshes, and Editorial Reviews of Top Stock Picks}. 2026. \href{https://arxiv.org/abs/2611.04348}{arXiv:2611.04348}.
+\bibitem{clemen} Robert T. Clemen and Robert L. Winkler. \emph{Limits for the Precision and Value of Information from Dependent Sources}. Operations Research, 33(2):427--442, 1985.
+\bibitem{lorenz} Jan Lorenz, Heiko Rauhut, Frank Schweitzer, and Dirk Helbing. \emph{How Social Influence Can Undermine the Wisdom of Crowd Effect}. Proceedings of the National Academy of Sciences, 108(22):9020--9025, 2011.
+\bibitem{wang} Xuezhi Wang, Jason Wei, Dale Schuurmans, Quoc Le, Ed H. Chi, Sharan Narang, Aakanksha Chowdhery, and Denny Zhou. \emph{Self-Consistency Improves Chain of Thought Reasoning in Language Models}. ICLR, 2023. \href{https://arxiv.org/abs/2203.11171}{arXiv:2203.11171}.
+\bibitem{du} Yilun Du, Shuang Li, Antonio Torralba, Joshua B. Tenenbaum, and Igor Mordatch. \emph{Improving Factuality and Reasoning in Language Models through Multiagent Debate}. ICML, PMLR 235:11733--11763, 2024. \href{https://arxiv.org/abs/2305.14325}{arXiv:2305.14325}.
+\bibitem{yang-diversity} Yingxuan Yang, Chengrui Qu, Muning Wen, Laixi Shi, Ying Wen, Weinan Zhang, Adam Wierman, and Shangding Gu. \emph{Understanding Agent Scaling in LLM-Based Multi-Agent Systems via Diversity}. 2026. \href{https://arxiv.org/abs/2602.03794}{arXiv:2602.03794}.
+\bibitem{kleinberg} Jon Kleinberg and Manish Raghavan. \emph{Algorithmic Monoculture and Social Welfare}. Proceedings of the National Academy of Sciences, 118(22):e2018340118, 2021.
+\bibitem{bommasani} Rishi Bommasani, Kathleen A. Creel, Ananya Kumar, Dan Jurafsky, and Percy Liang. \emph{Picking on the Same Person: Does Algorithmic Monoculture Lead to Outcome Homogenization?} NeurIPS 35, pp. 3663--3678, 2022. \href{https://arxiv.org/abs/2211.13972}{arXiv:2211.13972}.
+\bibitem{zhang-bullish} Qiyu Zhang. \emph{Unanimously Bullish: Correlated Bias Among Independent LLM Trading Signals, and Why Per-Call and Portfolio Scoring Disagree}. 2026. \href{https://arxiv.org/abs/2611.38503}{arXiv:2611.38503}.
+\bibitem{liu} Nelson F. Liu, Tianyi Zhang, and Percy Liang. \emph{Evaluating Verifiability in Generative Search Engines}. Findings of EMNLP, pp. 7001--7025, 2023. \href{https://arxiv.org/abs/2304.09848}{arXiv:2304.09848}.
+\bibitem{gao} Tianyu Gao, Howard Yen, Jiatong Yu, and Danqi Chen. \emph{Enabling Large Language Models to Generate Text with Citations}. EMNLP, pp. 6465--6488, 2023. \href{https://arxiv.org/abs/2305.14627}{arXiv:2305.14627}.
+\bibitem{deeptrace} Pranav Narayanan Venkit, Philippe Laban, Yilun Zhou, Kung-Hsiang Huang, Yixin Mao, and Chien-Sheng Wu. \emph{DeepTRACE: Auditing Deep Research AI Systems for Tracking Reliability Across Citations and Evidence}. ICLR, 2026. \href{https://arxiv.org/abs/2509.04499}{arXiv:2509.04499}.
+\bibitem{zhang-coverage} Peixian Zhang, Qiming Ye, Zifan Peng, Kiran Garimella, and Gareth Tyson. \emph{Source Coverage and Citation Bias in LLM-based vs. Traditional Search Engines}. 2025. \href{https://arxiv.org/abs/2512.09483}{arXiv:2512.09483}.
+\bibitem{yang-news} Kai-Cheng Yang. \emph{News Source Citing Patterns in AI Search Systems}. 2025. \href{https://arxiv.org/abs/2507.05301}{arXiv:2507.05301}.
+\bibitem{kirsten} Elisabeth Kirsten, Jost Grosse Perdekamp, Qinyuan Wu, Mihir Upadhyay, Krishna P. Gummadi, and Muhammad Bilal Zafar. \emph{Characterizing Web Search in The Age of Generative AI}. 2025. \href{https://arxiv.org/abs/2510.11560}{arXiv:2510.11560}.
+\bibitem{pykala} Lauri Pyk\"al\"a and Kimmo K. Kaski. \emph{Self-Consistency of Entity Sets and Citations in a Deep Research System under Repeated Prompting}. 2026. \href{https://arxiv.org/abs/2610.26421}{arXiv:2610.26421}.
+\bibitem{sharma} Robin Sharma and Parisa Suchdev. \emph{How Web Research Agents Interpret User Priorities}. 2026. \href{https://arxiv.org/abs/2611.22989}{arXiv:2611.22989}.
+\bibitem{welch} Ivo Welch. \emph{Herding among Security Analysts}. Journal of Financial Economics, 58(3):369--396, 2000.
+\bibitem{croushore} Dean Croushore and Tom Stark. \emph{A Real-Time Data Set for Macroeconomists}. Journal of Econometrics, 105(1):111--130, 2001.
+\bibitem{ipulse-release} iPulse AI. \emph{Performance and Strategies: Published Batch Comparison}. November 2026. \url{https://ipulseai.com/performance-strategies}.
+\bibitem{jaccard} Paul Jaccard. \emph{The Distribution of the Flora in the Alpine Zone}. New Phytologist, 11(2):37--50, 1912.
+\bibitem{cohen} Jacob Cohen. \emph{A Coefficient of Agreement for Nominal Scales}. Educational and Psychological Measurement, 20(1):37--46, 1960.
+\bibitem{efron} Bradley Efron. \emph{Bootstrap Methods: Another Look at the Jackknife}. The Annals of Statistics, 7(1):1--26, 1979.
+\bibitem{landis} J. Richard Landis and Gary G. Koch. \emph{The Measurement of Observer Agreement for Categorical Data}. Biometrics, 33(1):159--174, 1977.
+\bibitem{ipulse-silver} iPulse AI. \emph{Silver Spot (XAG): AI Forecasts, Batch of 15 November 2026}. \url{https://ipulseai.com/commodities/silver-spot-xag/forecast-history/2026-11-15-sb8/ai-forecasts}.
+\bibitem{ipulse-nvda} iPulse AI. \emph{NVIDIA (NVDA): AI Forecasts, Batch of 15 November 2026}. \url{https://ipulseai.com/stocks/nvidia-nvda/forecast-history/2026-11-15-sb8/ai-forecasts}.
+\bibitem{wss} The Silver Institute and Metals Focus. \emph{World Silver Survey 2026}. April 2026. \url{https://silverinstitute.org/wp-content/uploads/2026/04/World-Silver-Survey-2026.pdf}.
+\bibitem{si-nov} The Silver Institute. \emph{Silver Market Set for Sixth Consecutive Annual Deficit in 2026}. Press release, 12 November 2026. \url{https://silverinstitute.org/silver-market-set-for-sixth-consecutive-annual-deficit-in-2026/}.
+\bibitem{smm} Shanghai Metals Market (SMM), republishing GOLDINVEST. \emph{The Silver Deficit Is Widening -- but It Is Smaller Than Many Believe}. 5 August 2026. \url{https://news.metal.com/newscontent/104042394-the-silver-deficit-is-widening-\%E2\%80\%93-but-it-is-smaller-than-many-believe}.
+\bibitem{inn} Investing News Network. \emph{Silver Institute: Sustained Supply Deficit Exposes Market to Squeezes}. 21 April 2026. \url{https://investingnews.com/silver-institute-forecast/}.
+\bibitem{nvda-8k} NVIDIA Corporation. \emph{Form 8-K}, Item 5.02. Filed 12 November 2026. SEC accession 0001045810-26-000082. \url{https://www.sec.gov/Archives/edgar/data/1045810/000104581026000082/nvda-20261111.htm}.
+\bibitem{nvda-ex} NVIDIA Corporation. \emph{NVIDIA Announces CEO Transition}. Exhibit 99.1 to Form 8-K, 12 November 2026. \url{https://www.sec.gov/Archives/edgar/data/1045810/000104581026000082/nvidiaannouncesceotransiti.htm}.
+\bibitem{colwell} Robert K. Colwell, Chang Xuan Mao, and Jing Chang. \emph{Interpolating, Extrapolating, and Comparing Incidence-Based Species Accumulation Curves}. Ecology, 85(10):2717--2727, 2004.
+\bibitem{chao} Anne Chao. \emph{Estimating the Population Size for Capture-Recapture Data with Unequal Catchability}. Biometrics, 43(4):783--791, 1987.
+\end{thebibliography}
+\endgroup
+
+\appendix
+
+\section{Methods}
+\label{app:methods}
+
+\textbf{Expected agreement under re-pairing.} Let class $c$ contain $n_c$ matched assets, and let $a_{c\ell}$ and $b_{c\ell}$ be the number of those assets that GPT and Claude rated $\ell$. If Claude's ratings are reassigned uniformly at random among the assets of the class, the expected number of identical ratings is $\sum_{\ell} a_{c\ell}b_{c\ell}/n_c$. Summing over classes and dividing by $n=458$ gives the expected rate of 50.2\%. Cohen's $\kappa=(p_o-p_e)/(1-p_e)$ uses the observed rate $p_o$ and the expected rate $p_e$ from pooled rating frequencies, and equals 0.42. With the class-stratified expectation the same ratio is 0.41, and a linearly weighted $\kappa$ that gives partial credit to adjacent labels is 0.47.
+
+\textbf{Overlap baselines.} For the matched pair, the reference overlap is the mean Jaccard overlap between a GPT list and a Claude list over the full cross-product of matched assets within a class, weighted by class size. Like a random re-pairing, the cross-product includes each asset's own pair with weight $1/n_c$. Leaving it out keeps the overall reference at 3.7\% and matters only in the small classes. For each pairing in Figure~\ref{fig:pairs}, the reference is the mean over all pairs of the same two kinds of report on different assets of the same class, weighted by each class's share of same-asset pairs. Same-asset values in Figure~\ref{fig:pairs} and Table~\ref{tab:pairs} are means of asset-level means over the market assets on which the pairing occurs, so that assets with more pairs do not count more.
+
+\textbf{Coverage.} For an ordered pair of reports with cited-domain sets $A$ and $B$, coverage is $|A\cap B|/|A|$, the share of the first report's domains that the second also cites. Section~\ref{sec:model} reports asset-level means for a GPT report as $A$ and another GPT report, the Claude report or a Gemini report as $B$. The full table for all ordered pairings is in the released results.
+
+\textbf{Bootstrap.} Each of 5,000 draws resamples matched assets with replacement within each asset class and recomputes every statistic, including the re-pairing expectation. Intervals are the 2.5th and 97.5th percentiles. The random seed is fixed at 20261202.
+
+\textbf{Source identity.} The rungs of Figure~\ref{fig:ladder} are defined as follows. \emph{Exact URL}: the address as recorded. \emph{Cleaned URL}: the address parsed under the WHATWG URL standard, with fragments and common tracking parameters removed. \emph{SEC identifier fix}: in addition, leading zeros are removed from the issuer identifier in SEC EDGAR archive paths. \emph{SEC filing}: in addition, EDGAR archive documents are grouped by their 18-digit accession number. \emph{Hostname}: the lowercased host without a leading \texttt{www}. \emph{Registrable domain}: the domain under the ICANN public-suffix rules; a host with no resolvable suffix is kept as is. \emph{Consulted domain}: the registrable domain of every source retrieved for the asset, whether or not it was flagged as cited.
+
+\textbf{Accumulation curve.} For an asset with $m$ researchers, a domain cited by $f$ of them appears in a uniformly random subset of $k$ researchers with probability $1-\binom{m-f}{k}/\binom{m}{k}$ \cite{colwell}. Summing over the asset's domains gives its expected number of distinct domains at size $k$, and Figure~\ref{fig:breadth} averages these over assets. The expected contribution of the last researcher is $Q_1/m$, where $Q_1$ is the number of domains cited by exactly one researcher. The analysis uses the 4,748 researcher reports with a recorded trace; the usable panel has ten researchers on 428 assets and nine on 52.
+
+\textbf{Richness estimate.} With $S$ observed domains on an asset, $Q_1$ cited by exactly one researcher and $Q_2$ by exactly two, the Chao2 lower bound is $S+\frac{m-1}{m}\,Q_1^2/(2Q_2)$ \cite{chao}, with $Q_1(Q_1-1)/2$ in place of the last factor when $Q_2=0$.
+
+\section{Supplementary Tables}
+\label{app:tables}
+
+Tables~\ref{tab:classes} to \ref{tab:pairs} give the numbers behind the results in Section~\ref{sec:results}.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lrrrrr@{}}\toprule
+ & & \multicolumn{2}{c}{Identical rating} & \multicolumn{2}{c}{Mean domain overlap} \\ \cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Asset class & Pairs & Observed & Expected & Same asset & Re-paired \\ \midrule
+Equities & 415 & 68.2\% & 48.0\% & 11.3\% & 4.0\% \\
+Crypto assets & 19 & 89.5\% & 64.5\% & 3.6\% & 2.0\% \\
+Currency pairs & 14 & 100.0\% & 86.7\% & 6.9\% & 0.7\% \\
+Commodities & 5 & 80.0\% & 52.0\% & 5.0\% & 1.9\% \\
+Funds & 5 & 100.0\% & 68.0\% & 6.0\% & 1.9\% \\ \midrule
+All & 458 & 70.5\% & 50.2\% & 10.7\% & 3.7\% \\ \bottomrule
+\end{tabular}
+\caption{\textbf{The matched pair by asset class.} Expected agreement and re-paired overlap come from random re-pairing of the two models' reports within the class. Overlap is the mean Jaccard overlap in cited domains.}
+\label{tab:classes}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lrrrr@{}}\toprule
+ & \multicolumn{2}{c}{Pairs sharing no source} & \multicolumn{2}{c}{Median overlap} \\ \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Definition of a source & All 458 & Same rating (323) & Same rating & Different rating \\ \midrule
+Exact URL, as recorded & 329 & 230 & 0.0\% & 0.0\% \\
+URL after routine cleanup & 298 & 212 & 0.0\% & 0.0\% \\
+URL after the SEC identifier fix & 184 & 135 & 4.0\% & 4.3\% \\
+Same SEC filing, or same URL & 178 & 132 & 4.2\% & 4.3\% \\
+Same hostname & 60 & 46 & 7.7\% & 9.1\% \\
+Same registrable domain & 53 & 43 & 8.3\% & 10.0\% \\
+Same domain, cited or only consulted & 44 & 35 & 8.0\% & 9.1\% \\ \bottomrule
+\end{tabular}
+\caption{\textbf{Source-identity sensitivity.} Under no definition is the median overlap of pairs with the same rating higher than that of pairs with different ratings.}
+\label{tab:ladder}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}llrrrrrr@{}}\toprule
+ & & & & \multicolumn{3}{c}{Same asset} & Different assets \\ \cmidrule(lr){5-7}\cmidrule(l){8-8}
+Models & Frameworks & Assets & Pairs & Jaccard & Shared & Of shorter list & Jaccard \\ \midrule
+GPT, GPT & Different & 251 & 645 & 50.6\% & 2.6 & 77\% & 8.3\% \\
+Gemini, Gemini & Different & 458 & 9,880 & 21.1\% & 6.2 & 39\% & 6.3\% \\
+Claude, Gemini & Different & 458 & 3,208 & 11.0\% & 2.8 & 27\% & 4.6\% \\
+Claude, GPT & Same & 458 & 458 & 10.7\% & 1.3 & 38\% & 3.7\% \\
+Claude, GPT & Different & 251 & 426 & 10.5\% & 1.3 & 36\% & 3.9\% \\
+GPT, Gemini & Different & 458 & 5,723 & 7.9\% & 1.5 & 43\% & 1.5\% \\ \bottomrule
+\end{tabular}
+\caption{\textbf{Cited-domain overlap by pairing,} for researcher reports on the 458 market assets. Same-asset columns are means of asset-level means. ``Shared'' is the mean number of cited domains in common.}
+\label{tab:pairs}
+\end{table}
+
+\end{document}
